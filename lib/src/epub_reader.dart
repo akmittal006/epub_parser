@@ -364,7 +364,7 @@ class EpubReader {
   static TableOfContents? readToC(EpubBook book) {
     if (book.Chapters == null) return null;
     var toc = TableOfContents();
-    toc.toc = traverseNavMap(book, book.Schema!.Navigation!.NavMap!.Points, '');
+    toc.toc = traverseNavMap(book, book.Schema?.Navigation?.NavMap?.Points, '');
     return toc;
   }
 

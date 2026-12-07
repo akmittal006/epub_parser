@@ -6,10 +6,6 @@ import '../schema/opf/epub_spine_item_ref.dart';
 
 class ChapterReader {
   static List<EpubChapterRef> getChapters(EpubBookRef bookRef) {
-    if (bookRef.Schema!.Navigation == null) {
-      return <EpubChapterRef>[];
-    }
-
     return getChaptersImplBySpine(
         bookRef, bookRef.Schema!.Package!.Spine!.Items!);
   }
@@ -22,7 +18,7 @@ class ChapterReader {
   static List<EpubChapterRef> getChaptersImplBySpine(
       EpubBookRef bookRef, List<EpubSpineItemRef> spineItemRefs) {
     var navSections =
-        _navSectionsByFile(bookRef.Schema!.Navigation!.NavMap?.Points);
+        _navSectionsByFile(bookRef.Schema!.Navigation?.NavMap?.Points);
     var result = <EpubChapterRef>[];
     for (var spineItemRef in spineItemRefs) {
       var manifestItem = bookRef.Schema!.Package!.Manifest!.Items!
