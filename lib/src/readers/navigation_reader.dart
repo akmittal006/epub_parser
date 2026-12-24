@@ -23,6 +23,7 @@ import '../schema/navigation/epub_navigation_target.dart';
 import '../schema/opf/epub_manifest_item.dart';
 import '../schema/opf/epub_package.dart';
 import '../utils/enum_from_string.dart';
+import '../utils/reference_decoding.dart';
 import '../utils/zip_path_utils.dart';
 
 // ignore: omit_local_variable_types
@@ -49,10 +50,9 @@ class NavigationReader {
             'EPUB parsing error: TOC item $tocId not found in EPUB manifest.');
       }
 
-      // get path of toc file
-      // _tocFileEntryPath = tocManifestItem.Href;
-      _tocFileEntryPath =
-          ZipPathUtils.combine(contentDirectoryPath, tocManifestItem.Href);
+      // get path of toc file: the archive entry is named by the decoded href
+      _tocFileEntryPath = ZipPathUtils.combine(contentDirectoryPath,
+          decodeEpubReferenceComponent(tocManifestItem.Href!));
       var tocFileEntry = epubArchive.files.cast<ArchiveFile?>().firstWhere(
           (ArchiveFile? file) =>
               file!.name.toLowerCase() == _tocFileEntryPath!.toLowerCase(),

@@ -15,6 +15,7 @@ import 'entities/epub_nav_section.dart';
 import 'entities/epub_text_content_file.dart';
 import 'readers/content_reader.dart';
 import 'utils/chapter_paragraphs.dart';
+import 'utils/reference_decoding.dart';
 import 'readers/schema_reader.dart';
 import 'ref_entities/epub_book_ref.dart';
 import 'ref_entities/epub_byte_content_file_ref.dart';
@@ -380,11 +381,18 @@ class EpubReader {
           ? point.NavigationLabels!.first.Text
           : null;
       if (source != null && label != null) {
-        var target = Uri.decodeFull(source);
+        // Keys are the decoded file name plus the fragment as the navigation
+        // writes it, the same split [ChapterReader] makes.
+        var anchorCharIndex = source.indexOf('#');
+        var fileName = decodeEpubReferenceComponent(anchorCharIndex >= 0
+            ? source.substring(0, anchorCharIndex)
+            : source);
+        var target = anchorCharIndex >= 0
+            ? fileName + source.substring(anchorCharIndex)
+            : fileName;
         // A fragment resolves to its own chapter once the document holding it
         // has been split; otherwise the whole document is the target.
-        var chapterIndex =
-            pageToChapter[target] ?? pageToChapter[target.split('#')[0]];
+        var chapterIndex = pageToChapter[target] ?? pageToChapter[fileName];
         if (chapterIndex != null) {
           var item = ToCItem();
           item.chapterIndex = chapterIndex;
