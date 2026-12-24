@@ -14,13 +14,21 @@ String fixtureDocument({required String title, required String body}) =>
     '</head><body>$body</body></html>';
 
 /// Builds a minimal but complete EPUB from documents, a spine and a navMap.
+///
+/// [documents] and [images] are keyed by the manifest href, written into the
+/// OPF verbatim. Each file is stored under `OEBPS/<href>` unless
+/// [archiveNames] gives the entry name for that href: a properly escaped href
+/// (`chapter%201.xhtml`) names the archive entry `chapter 1.xhtml`.
 List<int> buildEpubFixture({
   required Map<String, String> documents,
   required List<String> spine,
   required List<FixtureNavPoint> navPoints,
+  Map<String, List<int>> images = const <String, List<int>>{},
+  Map<String, String> archiveNames = const <String, String>{},
+  String ncxHref = 'toc.ncx',
 }) {
   final manifest = StringBuffer()
-    ..write('<item href="toc.ncx" id="ncx" '
+    ..write('<item href="$ncxHref" id="ncx" '
         'media-type="application/x-dtbncx+xml"/>');
   var idIndex = 0;
   final idsByHref = <String, String>{};
@@ -29,6 +37,10 @@ List<int> buildEpubFixture({
     idsByHref[href] = id;
     manifest.write('<item href="$href" id="$id" '
         'media-type="application/xhtml+xml"/>');
+  }
+  for (final href in images.keys) {
+    manifest.write('<item href="$href" id="img${idIndex++}" '
+        'media-type="image/png"/>');
   }
 
   final spineItems =
@@ -60,18 +72,24 @@ List<int> buildEpubFixture({
         '<manifest>$manifest</manifest>'
         '<spine toc="ncx">$spineItems</spine>'
         '</package>',
-    'OEBPS/toc.ncx': '<?xml version="1.0" encoding="utf-8"?>'
-        '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">'
-        '<head><meta name="dtb:uid" content="fixture"/></head>'
-        '<docTitle><text>Fixture Book</text></docTitle>'
-        '<navMap>$navMap</navMap></ncx>',
-    for (final entry in documents.entries) 'OEBPS/${entry.key}': entry.value,
+    'OEBPS/${archiveNames[ncxHref] ?? ncxHref}':
+        '<?xml version="1.0" encoding="utf-8"?>'
+            '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">'
+            '<head><meta name="dtb:uid" content="fixture"/></head>'
+            '<docTitle><text>Fixture Book</text></docTitle>'
+            '<navMap>$navMap</navMap></ncx>',
+    for (final entry in documents.entries)
+      'OEBPS/${archiveNames[entry.key] ?? entry.key}': entry.value,
   };
 
   final archive = Archive()
     ..addFile(ArchiveFile.string('mimetype', 'application/epub+zip'));
   files.forEach((path, contents) {
     archive.addFile(ArchiveFile.string(path, contents));
+  });
+  images.forEach((href, bytes) {
+    final path = 'OEBPS/${archiveNames[href] ?? href}';
+    archive.addFile(ArchiveFile(path, bytes.length, bytes));
   });
   return ZipEncoder().encode(archive)!;
 }

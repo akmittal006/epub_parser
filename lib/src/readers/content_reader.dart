@@ -5,8 +5,14 @@ import '../ref_entities/epub_content_file_ref.dart';
 import '../ref_entities/epub_content_ref.dart';
 import '../ref_entities/epub_text_content_file_ref.dart';
 import '../schema/opf/epub_manifest_item.dart';
+import '../utils/reference_decoding.dart';
 
 class ContentReader {
+  /// Maps every manifest item to a content file reference.
+  ///
+  /// The maps are keyed by the manifest href exactly as the OPF writes it;
+  /// each reference's [EpubContentFileRef.FileName] is that href decoded, which
+  /// is the name of its archive entry.
   static EpubContentRef parseContentMap(EpubBookRef bookRef) {
     var result = EpubContentRef();
     result.Html = <String, EpubTextContentFileRef>{};
@@ -30,7 +36,8 @@ class ContentReader {
         case EpubContentType.DTBOOK_NCX:
           var epubTextContentFile = EpubTextContentFileRef(bookRef);
           {
-            epubTextContentFile.FileName = Uri.decodeFull(fileName!);
+            epubTextContentFile.FileName =
+                decodeEpubReferenceComponent(fileName!);
             epubTextContentFile.ContentMimeType = contentMimeType;
             epubTextContentFile.ContentType = contentType;
           }
@@ -61,7 +68,8 @@ class ContentReader {
         default:
           var epubByteContentFile = EpubByteContentFileRef(bookRef);
           {
-            epubByteContentFile.FileName = Uri.decodeFull(fileName!);
+            epubByteContentFile.FileName =
+                decodeEpubReferenceComponent(fileName!);
             epubByteContentFile.ContentMimeType = contentMimeType;
             epubByteContentFile.ContentType = contentType;
           }

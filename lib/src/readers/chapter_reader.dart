@@ -3,6 +3,7 @@ import '../ref_entities/epub_book_ref.dart';
 import '../ref_entities/epub_chapter_ref.dart';
 import '../schema/navigation/epub_navigation_point.dart';
 import '../schema/opf/epub_spine_item_ref.dart';
+import '../utils/reference_decoding.dart';
 
 class ChapterReader {
   static List<EpubChapterRef> getChapters(EpubBookRef bookRef) {
@@ -28,13 +29,16 @@ class ChapterReader {
       var manifestItem = bookRef.Schema!.Package!.Manifest!.Items!
           .where((item) => spineItemRef.IdRef == item.Id)
           .first;
-      var contentFileName = Uri.decodeFull(manifestItem.Href!);
-      if (!bookRef.Content!.Html!.containsKey(contentFileName)) {
+      // The content map is keyed by the manifest's own href; the file name
+      // the chapter and the navigation speak of is that href decoded.
+      var contentFileRef = bookRef.Content!.Html![manifestItem.Href];
+      if (contentFileRef == null) {
         throw Exception(
-            'Incorrect EPUB manifest: item with href = "$contentFileName" is missing.');
+            'Incorrect EPUB manifest: item with href = "${manifestItem.Href}" is missing.');
       }
+      var contentFileName = contentFileRef.FileName!;
 
-      var chapterRef = EpubChapterRef(bookRef.Content!.Html![contentFileName]);
+      var chapterRef = EpubChapterRef(contentFileRef);
       chapterRef.ContentFileName = contentFileName;
       chapterRef.Anchor = null;
       chapterRef.Title = null;
@@ -64,7 +68,8 @@ class ChapterReader {
         var label = labels.first.Text;
         var anchorCharIndex = source.indexOf('#');
         if (label != null && anchorCharIndex >= 0) {
-          var fileName = Uri.decodeFull(source.substring(0, anchorCharIndex));
+          var fileName = decodeEpubReferenceComponent(
+              source.substring(0, anchorCharIndex));
           var anchor = source.substring(anchorCharIndex + 1);
           if (anchor.isNotEmpty) {
             sink
